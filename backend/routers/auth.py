@@ -25,6 +25,7 @@ from schemas.auth import (
     TokenResponse,
     RefreshRequest,
     UserResponse,
+    UpdateProfileRequest,
 )
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -177,6 +178,54 @@ async def get_me(user: dict = Depends(get_current_user)):
         name=user.get("name"),
         role=user["role"],
         profile_picture=user.get("profile_picture"),
+        dyslexia_type=user.get("dyslexia_type", "unspecified"),
+        learning_capacity=user.get("learning_capacity", "developing"),
+        preferred_font=user.get("preferred_font", "OpenDyslexic"),
+        preferred_simplification_level=user.get("preferred_simplification_level", "Medium"),
+        reading_speed_wpm=user.get("reading_speed_wpm"),
+        streak_days=user.get("streak_days", 0),
+        total_documents_read=user.get("total_documents_read", 0),
+        accessibility_zoom=user.get("accessibility_zoom", 1.0),
+        dark_mode=user.get("dark_mode", False),
+        tts_voice=user.get("tts_voice", "female"),
+        tts_speed=user.get("tts_speed", 1.0),
+        bio=user.get("bio"),
+    )
+
+
+@router.put("/profile", response_model=UserResponse)
+async def update_profile(
+    data: UpdateProfileRequest,
+    user: dict = Depends(get_current_user),
+    db=Depends(get_db),
+):
+    """Update the current user's learning profile."""
+    updates = {k: v for k, v in data.model_dump().items() if v is not None}
+    if not updates:
+        raise HTTPException(400, "No fields to update")
+    updates["updated_at"] = datetime.utcnow()
+    await db.users.update_one(
+        {"_id": ObjectId(user["id"])},
+        {"$set": updates},
+    )
+    updated_user = await db.users.find_one({"_id": ObjectId(user["id"])})
+    return UserResponse(
+        email=updated_user["email"],
+        name=updated_user.get("name"),
+        role=updated_user["role"],
+        profile_picture=updated_user.get("profile_picture"),
+        dyslexia_type=updated_user.get("dyslexia_type", "unspecified"),
+        learning_capacity=updated_user.get("learning_capacity", "developing"),
+        preferred_font=updated_user.get("preferred_font", "OpenDyslexic"),
+        preferred_simplification_level=updated_user.get("preferred_simplification_level", "Medium"),
+        reading_speed_wpm=updated_user.get("reading_speed_wpm"),
+        streak_days=updated_user.get("streak_days", 0),
+        total_documents_read=updated_user.get("total_documents_read", 0),
+        accessibility_zoom=updated_user.get("accessibility_zoom", 1.0),
+        dark_mode=updated_user.get("dark_mode", False),
+        tts_voice=updated_user.get("tts_voice", "female"),
+        tts_speed=updated_user.get("tts_speed", 1.0),
+        bio=updated_user.get("bio"),
     )
 
 

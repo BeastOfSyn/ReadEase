@@ -22,6 +22,7 @@ import PhonicsPortal from './pages/PhonicsPortal';
 import AnalyticsDashboard from './pages/AnalyticsDashboard';
 import AdminConsole from './pages/AdminConsole';
 import ErrorNotFound from './pages/ErrorNotFound';
+import Profile from './pages/Profile';
 
 import Layout from './components/Layout';
 import withAuthorization from './components/hoc/withAuthorization';
@@ -85,6 +86,11 @@ function App() {
                 path='/learningarea'
                 exact
                 component={withAuthorization(LearningArea, LOGGED_IN_ONLY)}
+              />
+              <Route
+                path='/profile'
+                exact
+                component={withAuthorization(Profile, LOGGED_IN_ONLY)}
               />
               <Route
                 path='/'
