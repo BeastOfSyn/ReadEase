@@ -64,17 +64,71 @@ def chunk_text(text: str, max_words: int = 1000) -> list[str]:
     return chunks
 
 
+def _simplify_with_groq(text: str, level: str) -> str | None:
+    """
+    Fallback: simplify text using Groq's free API (Llama 3.1 8B Instant).
+    ~14,000 free requests/day, no credit card required.
+    Uses `requests` library to avoid Cloudflare bot-block (urllib returns 403).
+    Returns simplified text or None on failure.
+    """
+    from core.config import settings
+
+    groq_key = settings.GROQ_API_KEY
+    if not groq_key:
+        print("[Simplify] No Groq API key found in settings.")
+        return None
+
+    try:
+        import requests as req_lib
+    except ImportError:
+        print("[Simplify] 'requests' library not available for Groq fallback.")
+        return None
+
+    PROMPT_TEMPLATES = {
+        "Easy": "Rewrite the following text so a young child (age 8-10) could fully understand it. Use very simple words and short sentences. Keep the core meaning intact. Return only the rewritten text, no preamble:\n\n",
+        "Medium": "Simplify the following text to a middle-school reading level. Replace jargon with plain language. Return only the rewritten text, no preamble:\n\n",
+        "Hard": "Make the following text slightly more readable. Remove overly complex phrasing but keep the academic tone and detail. Return only the rewritten text, no preamble:\n\n",
+    }
+    user_prompt = PROMPT_TEMPLATES.get(level, PROMPT_TEMPLATES["Medium"]) + text
+
+    try:
+        response = req_lib.post(
+            "https://api.groq.com/openai/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {groq_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": "llama-3.1-8b-instant",
+                "messages": [
+                    {
+                        "role": "system",
+                        "content": "You are a reading accessibility assistant that rewrites text to be easier to understand for people with dyslexia.",
+                    },
+                    {"role": "user", "content": user_prompt},
+                ],
+                "max_tokens": 4096,
+                "temperature": 0.3,
+            },
+            timeout=30,
+        )
+        response.raise_for_status()
+        result = response.json()["choices"][0]["message"]["content"].strip()
+        print("[Simplify] Groq fallback succeeded.")
+        return result
+    except Exception as e:
+        print(f"[Simplify] Groq fallback failed: {e}")
+        return None
+
+
 def simplify_text(text: str, level: SimplificationLevel = "Medium") -> str:
     """
-    Simplify text using Google Gemini via the new google-genai SDK.
-    Levels: Easy (lowest reading level), Medium, Hard (light modifications).
-    Falls back gracefully if quota is exhausted or API fails.
+    Simplify text using a cascading provider chain:
+      1. Google Gemini (primary) — tries flash-lite → 1.5-flash-8b → 1.5-flash
+      2. Groq / Llama 3.1 8B Instant (free fallback, ~14K req/day)
+      3. Original text returned unchanged (graceful degradation)
     """
-    import os
-
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        return text
+    from core.config import settings
 
     PROMPT_TEMPLATES = {
         "Easy": "Rewrite the following text so a young child (age 8-10) could fully understand it. Use very simple words and short sentences. Keep the core meaning intact. Return only the rewritten text, no preamble:\n\n",
@@ -83,42 +137,51 @@ def simplify_text(text: str, level: SimplificationLevel = "Medium") -> str:
     }
     prompt = PROMPT_TEMPLATES.get(level, PROMPT_TEMPLATES["Medium"]) + text
 
-    # Try models in order: newest first, fall back to older ones
-    models_to_try = [
-        "gemini-2.0-flash-lite",
-        "gemini-1.5-flash-8b",
-        "gemini-1.5-flash",
-    ]
+    # ── 1. Try Google Gemini ──────────────────────────────────────────────────
+    api_key = settings.GEMINI_API_KEY
+    if api_key:
+        models_to_try = [
+            "gemini-2.0-flash-lite",
+            "gemini-2.0-flash",
+            "gemini-1.5-flash",
+        ]
+        gemini_quota_exhausted = False
+        try:
+            from google import genai as google_genai
+            client = google_genai.Client(api_key=api_key)
 
-    try:
-        from google import genai as google_genai
-        client = google_genai.Client(api_key=api_key)
+            for model_name in models_to_try:
+                try:
+                    response = client.models.generate_content(
+                        model=model_name,
+                        contents=prompt,
+                    )
+                    if response.text:
+                        print(f"[Simplify] Gemini success: {model_name}")
+                        return response.text.strip()
+                except Exception as model_err:
+                    err_str = str(model_err)
+                    if "429" in err_str or "RESOURCE_EXHAUSTED" in err_str:
+                        print(f"[Simplify] Gemini quota exhausted for {model_name}, trying next...")
+                        gemini_quota_exhausted = True
+                        continue
+                    elif "404" in err_str or "not found" in err_str.lower():
+                        print(f"[Simplify] Gemini model {model_name} not available, trying next...")
+                        continue
+                    else:
+                        print(f"[Simplify] Gemini error with {model_name}: {model_err}")
+                        break
+        except Exception as e:
+            print(f"[Simplify] Gemini SDK error: {e}")
 
-        for model_name in models_to_try:
-            try:
-                response = client.models.generate_content(
-                    model=model_name,
-                    contents=prompt,
-                )
-                if response.text:
-                    print(f"[Simplify] Success with model: {model_name}")
-                    return response.text.strip()
-            except Exception as model_err:
-                err_str = str(model_err)
-                if "429" in err_str or "RESOURCE_EXHAUSTED" in err_str:
-                    print(f"[Simplify] Quota exhausted for {model_name}, trying next...")
-                    continue
-                elif "404" in err_str or "not found" in err_str.lower():
-                    print(f"[Simplify] Model {model_name} not available, trying next...")
-                    continue
-                else:
-                    print(f"[Simplify] Error with {model_name}: {model_err}")
-                    break
+    # ── 2. Try Groq fallback (free, ~14K req/day) ─────────────────────────────
+    print("[Simplify] Attempting Groq fallback...")
+    groq_result = _simplify_with_groq(text, level)
+    if groq_result:
+        return groq_result
 
-        print("[Simplify] All models exhausted or failed. Returning original text.")
-    except Exception as e:
-        print(f"[Simplify] SDK error: {e}")
-
+    # ── 3. Graceful degradation — return original ─────────────────────────────
+    print("[Simplify] All providers failed. Returning original text.")
     return text
 
 

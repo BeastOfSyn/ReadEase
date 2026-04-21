@@ -24,6 +24,22 @@ def user_document(
         "refresh_tokens": [],
         "created_at": datetime.utcnow(),
         "updated_at": datetime.utcnow(),
+        # Default Learning Profile
+        "dyslexia_type": "unspecified",
+        "learning_capacity": "developing",
+        "preferred_font": "OpenDyslexic",
+        "preferred_simplification_level": "Medium",
+        "grade": 5,
+        "weekly_goal_docs": 3,
+        "weekly_goal_wpm": 100,
+        "reading_speed_wpm": None,
+        "streak_days": 0,
+        "total_documents_read": 0,
+        "accessibility_zoom": 1.0,
+        "dark_mode": False,
+        "tts_voice": "female",
+        "tts_speed": 1.0,
+        "bio": None,
     }
     if google_id:
         doc["google_id"] = google_id

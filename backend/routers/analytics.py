@@ -42,6 +42,34 @@ async def record_reading_session(
     return {"wpm": doc["wpm"]}
 
 
+@router.get("/recent")
+async def get_recent_sessions(
+    limit: int = Query(5, ge=1, le=20),
+    user: dict = Depends(get_current_user),
+    db=Depends(get_db),
+):
+    """Get the most recent reading sessions with document titles."""
+    cursor = db.reading_sessions.find({"user_id": ObjectId(user["id"])}).sort("created_at", -1).limit(limit)
+    sessions = []
+    async for s in cursor:
+        doc_id = s.get("document_id")
+        doc_name = "Unknown Document"
+        if doc_id:
+            doc = await db.documents.find_one({"_id": doc_id})
+            if doc:
+                doc_name = doc.get("title", "Untitled")
+        
+        sessions.append({
+            "id": str(s["_id"]),
+            "document_name": doc_name,
+            "wpm": s.get("wpm"),
+            "word_count": s.get("word_count"),
+            "duration": s.get("duration_seconds"),
+            "created_at": s.get("created_at"),
+        })
+    return sessions
+
+
 @router.get("/trends")
 async def get_trends(
     days: int = Query(30, ge=1, le=90),

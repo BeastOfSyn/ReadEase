@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     DEBUG: bool = False
     SECRET_KEY: str = "dev-secret-change-in-production"
     GEMINI_API_KEY: Optional[str] = None
+    GROQ_API_KEY: Optional[str] = None
 
     # Database
     MONGODB_URL: str = "mongodb://localhost:27017"

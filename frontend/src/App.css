@@ -1,11 +1,225 @@
-@font-face {
-  font-family: 'Comic Sans'; 
-  src: local('ComicSans'),
-    url('./fonts/ComicSans.ttf') format('truetype');
+:root {
+  /* Default Typography */
+  --font-primary: 'Inter', sans-serif;
+  --font-sizes-base: 16px;
+  --spacing-base: 1rem;
+  
+  /* Shared Base Styles */
+  --glass-bg: rgba(255, 255, 255, 0.5);
+  --glass-border: rgba(255, 255, 255, 0.4);
+  --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+  --glass-blur: blur(12px);
+
+  /* Primary Theme Variables (Will be overridden by .theme-X) */
+  --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #e0e7ff 100%);
+  --text-primary: #1e293b;
+  --text-secondary: #475569;
+  --accent-color: #3b82f6;
+  --accent-hover: #2563eb;
+  --surface-bg: #ffffff;
 }
 
-@font-face {
-    font-family: 'Calibri'; 
-    src: local('Calibri'),
-      url('./fonts/Calibri.ttf') format('truetype');
-  }
+/* Cream Theme - Best for Dyslexia */
+body.theme-cream {
+  --bg-gradient: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  --text-primary: #333333;
+  --text-secondary: #555555;
+  --glass-bg: rgba(255, 255, 255, 0.4);
+  --glass-border: rgba(255, 255, 255, 0.5);
+  --surface-bg: #fffbf0;
+  --accent-color: #d97706;
+  --accent-hover: #b45309;
+}
+
+/* Pastel Theme - Soft Visuals */
+body.theme-pastel {
+  --bg-gradient: linear-gradient(135deg, #ccfbf1 0%, #e0e7ff 100%);
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --glass-bg: rgba(255, 255, 255, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.5);
+  --surface-bg: #ffffff;
+  --accent-color: #0d9488;
+  --accent-hover: #0f766e;
+}
+
+/* High Contrast Theme - For severe visual distortion */
+body.theme-dark {
+  --bg-gradient: linear-gradient(135deg, #020617 0%, #0f172a 100%);
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --glass-bg: rgba(15, 23, 42, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+  --surface-bg: #1e293b;
+  --accent-color: #60a5fa;
+  --accent-hover: #3b82f6;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-primary);
+  font-size: var(--font-sizes-base);
+  background: var(--bg-gradient);
+  background-attachment: fixed;
+  color: var(--text-primary);
+  min-height: 100vh;
+  transition: all 0.3s ease;
+  line-height: 1.6;
+}
+
+/* Glassmorphism Utilities */
+.glass-box {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: 16px;
+  padding: 24px;
+}
+
+/* Base Buttons */
+.btn-primary {
+  background: var(--accent-color);
+  color: #fff;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: inherit;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+}
+
+.btn-glass {
+  background: var(--glass-bg);
+  color: var(--text-primary);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: var(--glass-blur);
+  padding: 10px 20px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 500;
+  font-family: inherit;
+}
+
+.btn-glass:hover {
+  background: rgba(255, 255, 255, 0.8);
+  transform: translateY(-1px);
+}
+
+body.theme-dark .btn-glass:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* Inputs */
+.input-field {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--glass-border);
+  background: var(--surface-bg);
+  color: var(--text-primary);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 1rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.input-field:focus {
+  border-color: var(--accent-color);
+}
+
+/* Typography Overrides */
+h1, h2, h3, h4 {
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+p {
+  margin-bottom: 1rem;
+  color: var(--text-secondary);
+}
+
+/* Reading Ruler Overlay */
+.reading-ruler-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: transparent;
+  pointer-events: none;
+  z-index: 9999;
+}
+
+.reading-ruler-hole {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  /* height is set inline via JS */
+  background-color: transparent;
+  /* Dimmed overlay on all sides */
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.55);
+  z-index: 10000;
+  /* Crisp edge indicator lines at top and bottom of focus strip */
+  border-top: 2px solid rgba(255, 255, 255, 0.35);
+  border-bottom: 2px solid rgba(255, 255, 255, 0.35);
+  /* Subtle inner highlight to define the reading band */
+  outline: none;
+}
+
+/* Phonics Highlighting */
+.phoneme-ch, .phoneme-sh, .phoneme-th, .phoneme-ph, .phoneme-wh { 
+  font-weight: bold; 
+  background-color: rgba(255, 215, 0, 0.4); 
+  border-radius: 3px; 
+  padding: 0 2px; 
+}
+.phoneme-ea, .phoneme-ou, .phoneme-ie, .phoneme-ei { 
+  font-weight: bold; 
+  background-color: rgba(135, 206, 235, 0.4); 
+  border-radius: 3px; 
+  padding: 0 2px; 
+}
+
+/* Syllable Splitter */
+.syllable-part {
+  display: inline-block;
+  padding: 0 1px;
+}
+.syllable-part:nth-child(even) {
+  color: var(--accent-color);
+}
+.syllable-dot {
+  color: rgba(150, 150, 150, 0.5);
+  margin: 0 2px;
+  user-select: none;
+}
+
+/* Page Layout */
+.app-container {
+  display: flex;
+  min-height: 100vh;
+}
+.main-content {
+  flex-grow: 1;
+  padding: 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+}

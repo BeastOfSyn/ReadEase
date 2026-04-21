@@ -6,7 +6,7 @@ from bson import ObjectId
 from pydantic import BaseModel
 
 from core.database import get_db
-from dependencies import require_admin
+from dependencies import require_admin, require_educator
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -35,6 +35,28 @@ class CreateUserRequest(BaseModel):
 class UpdateUserRequest(BaseModel):
     name: str | None = None
     role: str | None = None
+
+
+@router.get("/students")
+async def list_students(
+    user: dict = Depends(require_educator),
+    db=Depends(get_db),
+):
+    """List all students (Learners). Educator+ access."""
+    cursor = db.users.find({"role": "Learner"}).sort("name", 1)
+    students = []
+    async for u in cursor:
+        students.append({
+            "id": str(u["_id"]),
+            "email": u.get("email", ""),
+            "name": u.get("name"),
+            "learning_capacity": u.get("learning_capacity", "developing"),
+            "grade": u.get("grade", 5),
+            "total_documents_read": u.get("total_documents_read", 0),
+            "reading_speed_wpm": u.get("reading_speed_wpm"),
+            "created_at": u.get("created_at"),
+        })
+    return students
 
 
 @router.get("/users")

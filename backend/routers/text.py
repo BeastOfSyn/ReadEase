@@ -1,5 +1,7 @@
 """Text processing router: simplify, PDF, readability (REQ-6 to REQ-10)."""
+import asyncio
 from datetime import datetime
+from functools import partial
 from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
@@ -28,7 +30,9 @@ async def _do_simplify(raw_text: str, level: str, user: dict, db):
     level_val: Literal["Easy", "Medium", "Hard"] = (
         level if level in ("Easy", "Medium", "Hard") else "Medium"
     )
-    simplified = simplify_text(raw_text, level_val)
+    # Run blocking LLM call in a thread pool so we don't freeze the event loop
+    loop = asyncio.get_event_loop()
+    simplified = await loop.run_in_executor(None, partial(simplify_text, raw_text, level_val))
     readability = compute_readability(simplified)
     semantic_score = compute_bertscore(raw_text, simplified)
 

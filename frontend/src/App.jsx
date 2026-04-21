@@ -1,8 +1,6 @@
-import React from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useSelector } from 'react-redux';
 import { BrowserRouter, Switch, Route } from 'react-router-dom';
-import { ChakraProvider } from '@chakra-ui/react';
-import theme from './theme';
 
 import {
   PUBLIC_PAGE,
@@ -39,68 +37,97 @@ import './fonts/ComicSans.ttf';
 
 function App() {
   const zoom = useSelector(state => state.ui?.fontSizeMultiplier || 1);
+  const theme = useSelector(state => state.ui?.theme || 'cream');
+  const fontFamily = useSelector(state => state.ui?.fontFamily || 'Inter');
+  const readingRuler = useSelector(state => state.ui?.readingRuler || false);
+  const rulerHeight = useSelector(state => state.ui?.rulerHeight || 80);
+  const lineSpacing = useSelector(state => state.ui?.lineSpacing || 1.8);
+  const letterSpacing = useSelector(state => state.ui?.letterSpacing || 0);
+
+  /* ── Track whether anything is in native fullscreen ─── */
+  const [isAnyFullscreen, setIsAnyFullscreen] = useState(false);
+  useEffect(() => {
+    const handler = () => setIsAnyFullscreen(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', handler);
+    return () => document.removeEventListener('fullscreenchange', handler);
+  }, []);
+
+  /* ── Theme: defer body class change when fullscreen is active
+       to prevent layout shift that kicks browser out of FS ─── */
+  const pendingThemeRef = useRef(theme);
+  pendingThemeRef.current = theme;
+
+  useEffect(() => {
+    if (isAnyFullscreen) return;           // skip while fullscreen
+    document.body.className = `theme-${theme}`;
+  }, [theme, isAnyFullscreen]);
+
+  // Apply any deferred theme change when fullscreen exits
+  useEffect(() => {
+    if (!isAnyFullscreen) {
+      document.body.className = `theme-${pendingThemeRef.current}`;
+    }
+  }, [isAnyFullscreen]);
+
+  // Smooth ruler tracking with requestAnimationFrame
+  const rulerRef = useRef(null);
+  const latestY = useRef(window.innerHeight / 2);
+  const rafId = useRef(null);
+
+  const animateRuler = useCallback(() => {
+    if (rulerRef.current) {
+      const targetTop = latestY.current - rulerHeight / 2;
+      rulerRef.current.style.top = `${targetTop}px`;
+    }
+    rafId.current = requestAnimationFrame(animateRuler);
+  }, [rulerHeight]);
+
+  useEffect(() => {
+    if (!readingRuler || isAnyFullscreen) {
+      if (rafId.current) cancelAnimationFrame(rafId.current);
+      return;
+    }
+    const handleMouseMove = (e) => { latestY.current = e.clientY; };
+    window.addEventListener('mousemove', handleMouseMove);
+    rafId.current = requestAnimationFrame(animateRuler);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      if (rafId.current) cancelAnimationFrame(rafId.current);
+    };
+  }, [readingRuler, isAnyFullscreen, animateRuler]);
+
+  /* ── Hide global ruler when fullscreen is active (the FS panel has its own) ── */
+  const showGlobalRuler = readingRuler && !isAnyFullscreen;
 
   return (
-    <ChakraProvider theme={theme}>
-      <div style={{ zoom: zoom }}>
-        <BrowserRouter>
-          <Layout>
-            <Switch>
-              <Route
-                path='/'
-                exact
-                component={withAuthorization(Home, PUBLIC_PAGE)}
-              />
-              <Route
-                path='/register'
-                exact
-                component={withAuthorization(Register, NON_LOGGED_ONLY)}
-              />
-              <Route
-                path='/login'
-                exact
-                component={withAuthorization(Login, NON_LOGGED_ONLY)}
-              />
-              <Route path='/auth/callback' exact component={AuthCallback} />
-              <Route
-                path='/workspace'
-                exact
-                component={withAuthorization(ReadingWorkspace, LOGGED_IN_ONLY)}
-              />
-              <Route
-                path='/admin'
-                exact
-                component={withAuthorization(AdminConsole, REQUIRE_ADMIN)}
-              />
-              <Route
-                path='/analytics'
-                exact
-                component={withAuthorization(AnalyticsDashboard, REQUIRE_EDUCATOR)}
-              />
-              <Route
-                path='/phonics'
-                exact
-                component={withAuthorization(PhonicsPortal, LOGGED_IN_ONLY)}
-              />
-              <Route
-                path='/learningarea'
-                exact
-                component={withAuthorization(LearningArea, LOGGED_IN_ONLY)}
-              />
-              <Route
-                path='/profile'
-                exact
-                component={withAuthorization(Profile, LOGGED_IN_ONLY)}
-              />
-              <Route
-                path='/'
-                component={withAuthorization(ErrorNotFound, PUBLIC_PAGE)}
-              />
-            </Switch>
-          </Layout>
-        </BrowserRouter>
-      </div>
-    </ChakraProvider>
+    <div style={{ zoom: zoom, fontFamily: fontFamily, lineHeight: lineSpacing, letterSpacing: `${letterSpacing}px`, minHeight: '100vh' }}>
+      <BrowserRouter>
+        <Layout>
+          {showGlobalRuler && (
+            <div className="reading-ruler-overlay">
+              <div
+                ref={rulerRef}
+                className="reading-ruler-hole"
+                style={{ height: `${rulerHeight}px`, top: `${window.innerHeight / 2 - rulerHeight / 2}px` }}
+              ></div>
+            </div>
+          )}
+          <Switch>
+            <Route path='/' exact component={withAuthorization(Home, PUBLIC_PAGE)} />
+            <Route path='/register' exact component={withAuthorization(Register, NON_LOGGED_ONLY)} />
+            <Route path='/login' exact component={withAuthorization(Login, NON_LOGGED_ONLY)} />
+            <Route path='/auth/callback' exact component={AuthCallback} />
+            <Route path='/workspace' exact component={withAuthorization(ReadingWorkspace, LOGGED_IN_ONLY)} />
+            <Route path='/admin' exact component={withAuthorization(AdminConsole, REQUIRE_ADMIN)} />
+            <Route path='/analytics' exact component={withAuthorization(AnalyticsDashboard, REQUIRE_EDUCATOR)} />
+            <Route path='/phonics' exact component={withAuthorization(PhonicsPortal, LOGGED_IN_ONLY)} />
+            <Route path='/learningarea' exact component={withAuthorization(LearningArea, LOGGED_IN_ONLY)} />
+            <Route path='/profile' exact component={withAuthorization(Profile, LOGGED_IN_ONLY)} />
+            <Route path='/' component={withAuthorization(ErrorNotFound, PUBLIC_PAGE)} />
+          </Switch>
+        </Layout>
+      </BrowserRouter>
+    </div>
   );
 }
 

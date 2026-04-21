@@ -1,21 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from 'react';
-import {
-  Box,
-  Button,
-  Slider,
-  SliderTrack,
-  SliderFilledTrack,
-  SliderThumb,
-  HStack,
-  Text,
-  Select,
-} from '@chakra-ui/react';
 import { synthesize } from '../../services/tts';
 
-/**
- * TTS Player with word-level highlighting (REQ-13), pause/resume (REQ-14),
- * speed 0.5x-3.0x (REQ-12), ESC emergency stop (SRS 5.2).
- */
 function TTSPlayer({ text, onWordHighlight, disabled }) {
   const audioRef = useRef(null);
   const [playing, setPlaying] = useState(false);
@@ -33,7 +18,7 @@ function TTSPlayer({ text, onWordHighlight, disabled }) {
     }
     setPlaying(false);
     setCurrentWordIndex(-1);
-    onWordHighlight?.(null);
+    if (onWordHighlight) onWordHighlight(null);
     if (checkIntervalRef.current) {
       clearInterval(checkIntervalRef.current);
       checkIntervalRef.current = null;
@@ -41,9 +26,13 @@ function TTSPlayer({ text, onWordHighlight, disabled }) {
   }, [onWordHighlight]);
 
   useEffect(() => {
-    const handleKey = e => {
-      if (e.key === 'Escape') stop();
-    };
+    if (audioRef.current) {
+      audioRef.current.playbackRate = speed;
+    }
+  }, [speed]);
+
+  useEffect(() => {
+    const handleKey = e => { if (e.key === 'Escape') stop(); };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, [stop]);
@@ -57,10 +46,8 @@ function TTSPlayer({ text, onWordHighlight, disabled }) {
     }
     setLoading(true);
     try {
-      const res = await synthesize(text, {
-        speakingRate: speed,
-        voiceGender,
-      });
+      // Backend generation is locked to 1.0 speaking rate. Our HTML5 Audio handles dynamic speed shifts.
+      const res = await synthesize(text, { speakingRate: 1.0, voiceGender });
       const { audio_base64, timepoints: tp } = res.data;
       setTimepoints(tp || []);
       const audio = new Audio(`data:audio/mpeg;base64,${audio_base64}`);
@@ -69,10 +56,8 @@ function TTSPlayer({ text, onWordHighlight, disabled }) {
       audio.onended = () => {
         setPlaying(false);
         setCurrentWordIndex(-1);
-        onWordHighlight?.(null);
-        if (checkIntervalRef.current) {
-          clearInterval(checkIntervalRef.current);
-        }
+        if (onWordHighlight) onWordHighlight(null);
+        if (checkIntervalRef.current) clearInterval(checkIntervalRef.current);
       };
 
       audio.onplay = () => setPlaying(true);
@@ -90,12 +75,13 @@ function TTSPlayer({ text, onWordHighlight, disabled }) {
           });
           if (idx >= 0 && idx !== currentWordIndex) {
             setCurrentWordIndex(idx);
-            onWordHighlight?.(tp[idx]?.wordIndex ?? idx);
+            if (onWordHighlight) onWordHighlight(tp[idx]?.wordIndex ?? idx);
           }
         }, 50);
       }
     } catch (err) {
       console.error(err);
+      alert('Error playing audio');
     } finally {
       setLoading(false);
     }
@@ -105,55 +91,45 @@ function TTSPlayer({ text, onWordHighlight, disabled }) {
     if (audioRef.current) {
       audioRef.current.pause();
       setPlaying(false);
-      if (checkIntervalRef.current) {
-        clearInterval(checkIntervalRef.current);
-      }
+      if (checkIntervalRef.current) clearInterval(checkIntervalRef.current);
     }
   };
 
   return (
-    <Box p={4} borderWidth="1px" borderRadius="md" bg="gray.50">
-      <Text fontWeight="bold" mb={2} fontSize="sm">
-        Text-to-Speech
-      </Text>
-      <HStack spacing={4} flexWrap="wrap">
-        <Button
-          size="sm"
-          colorScheme="blue"
+    <div className="glass-box" style={{ padding: '15px', marginBottom: '15px' }}>
+      <p style={{ margin: '0 0 10px 0', fontWeight: 'bold' }}>Text-to-Speech</p>
+      <div style={{ display: 'flex', gap: '15px', alignItems: 'center', flexWrap: 'wrap' }}>
+        <button 
+          className="btn-primary" 
           onClick={playing ? handlePause : handlePlay}
-          isDisabled={!text?.trim() || loading}
-          isLoading={loading && !playing}>
-          {playing ? 'Pause' : 'Play'}
-        </Button>
-        <Button size="sm" variant="outline" onClick={stop}>
-          Stop (ESC)
-        </Button>
-        <Box w="120px">
-          <Text fontSize="xs">Speed: {speed.toFixed(1)}x</Text>
-          <Slider
-            min={0.5}
-            max={3}
-            step={0.1}
-            value={speed}
-            onChange={v => setSpeed(v)}
-            isDisabled={playing}>
-            <SliderTrack>
-              <SliderFilledTrack />
-            </SliderTrack>
-            <SliderThumb />
-          </Slider>
-        </Box>
-        <Select
-          size="sm"
-          w="100px"
-          value={voiceGender}
+          disabled={!text?.trim() || loading}
+        >
+          {loading && !playing ? 'Loading...' : (playing ? 'Pause' : 'Play text')}
+        </button>
+        <button className="btn-glass" onClick={stop}>Stop (ESC)</button>
+        
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+          <label style={{ fontSize: '14px' }}>Speed: {speed.toFixed(1)}x</label>
+          <input 
+            type="range" 
+            min="0.5" max="3" step="0.1" 
+            value={speed} 
+            onChange={e => setSpeed(parseFloat(e.target.value))}
+          />
+        </div>
+
+        <select 
+          className="input-field" 
+          style={{ width: '120px', padding: '8px' }}
+          value={voiceGender} 
           onChange={e => setVoiceGender(e.target.value)}
-          isDisabled={playing}>
+          disabled={playing}
+        >
           <option value="female">Female</option>
           <option value="male">Male</option>
-        </Select>
-      </HStack>
-    </Box>
+        </select>
+      </div>
+    </div>
   );
 }
 

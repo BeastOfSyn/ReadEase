@@ -1,12 +1,12 @@
 # ReadEase Dyslexic Assistance v1.0
 
-AI-powered adaptive reading platform for dyslexia support, aligned with the SRS specification.
+AI-powered adaptive reading platform for dyslexia support, featuring a comprehensive learning dashboard, admin management, and educator analytics.
 
 ## Architecture
 
-- **Frontend**: React 18, Chakra UI, OpenDyslexic typography
-- **Backend**: FastAPI, Motor (async MongoDB), JWT RS256, Argon2id
-- **Database**: MongoDB (users, documents, phonics_sessions, reading_sessions, annotations, audit_log)
+- **Frontend**: React 18, Vanilla CSS (Glassmorphism), OpenDyslexic typography
+- **Backend**: FastAPI, Motor (async MongoDB), JWT (RS256), Argon2id
+- **Database**: MongoDB (users, documents, phonics_sessions, reading_sessions, audit_log)
 
 ## Quick Start
 
@@ -14,43 +14,36 @@ AI-powered adaptive reading platform for dyslexia support, aligned with the SRS 
 
 ```bash
 cd backend
+python -m venv venv
+source venv/bin/activate  # or venv\Scripts\activate on Windows
 pip install -r requirements_fastapi.txt
-# Set MONGODB_URL if not using localhost
-python -m uvicorn main:app --reload --port 8000
+python main.py
 ```
-
-API docs: http://localhost:8000/docs
 
 ### Frontend
 
 ```bash
 cd frontend
 npm install
-npm start
+npm run dev
 ```
-
-Set `REACT_APP_API_URL=http://localhost:8000` if needed.
-
-### MongoDB
-
-Ensure MongoDB is running locally or set `MONGODB_URL` in `.env`.
 
 ## Features
 
-- **Auth**: Email/password, Google OAuth, JWT, RBAC (Learner/Educator/Admin)
-- **Text**: T5/BART simplification, PyMuPDF + Tesseract OCR, readability metrics
-- **TTS**: Google Neural2, 0.5x-3.0x speed, word-level sync
-- **Phonics**: 5 levels, Web Speech API, adaptive progression
-- **Analytics**: WPM tracking, 30/90-day trends, educator reports
-- **Admin**: User CRUD, health, usage, audit log
+- **Adaptive Profiles**: Grade-level personalized settings, dyslexia-type optimization, and learning goals.
+- **Reading Workspace**: Dual-pane view with AI simplification (T5/BART), OCR support, and word-level TTS.
+- **Learning Dashboard**: Weekly goal tracking, reading speed (WPM) trends, and phonics progress.
+- **Admin Console**: Full user management, system health monitoring, usage analytics, and audit logs.
+- **Educator Portal**: Student progress tracking, specialized reports, and CSV data export.
 
 ## Routes
 
 | Path | Description |
 |------|-------------|
-| / | Home |
-| /login, /register | Auth |
-| /workspace | Reading workspace (dual-pane) |
-| /phonics | Phonics portal |
-| /analytics | Analytics (Educator+) |
-| /admin | Admin console (Admin only) |
+| / | Home / Landing |
+| /login, /register | Authentication |
+| /profile | Learning Dashboard & Settings |
+| /workspace | Reading Workspace |
+| /phonics | Phonics Assessment Portal |
+| /analytics | Educator Dashboard (Educator+) |
+| /admin | Admin System Console (Admin only) |

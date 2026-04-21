@@ -57,9 +57,24 @@ def _synthesize_sync(text: str, voice: str, rate: float) -> tuple[bytes, list[di
     try:
         from google.cloud import texttospeech_v1 as tts
         # Build SSML with word-level marks for REQ-13
+        import html
         ssml_parts = ["<speak>"]
         for i, w in enumerate(words):
-            ssml_parts.append(f'<mark name="w{i}"/>{w} ')
+            mark = f'<mark name="w{i}"/>'
+            clean_w = w.strip()
+            escaped_w = html.escape(w)
+            
+            w_ssml = escaped_w
+            if clean_w.endswith('?'):
+                w_ssml = f'<prosody pitch="+1st">{escaped_w}</prosody>'
+            elif clean_w.endswith('.'):
+                w_ssml = f'<prosody pitch="-1st">{escaped_w}</prosody><break time="400ms"/>'
+            elif clean_w.endswith(','):
+                w_ssml = f'{escaped_w}<break time="150ms"/>'
+            elif clean_w.endswith('!'):
+                w_ssml = f'<prosody pitch="+1st">{escaped_w}</prosody><break time="300ms"/>'
+                
+            ssml_parts.append(f'{mark}{w_ssml} ')
         ssml_parts.append("</speak>")
         ssml = "".join(ssml_parts)
 

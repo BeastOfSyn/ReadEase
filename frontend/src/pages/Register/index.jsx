@@ -1,90 +1,37 @@
 import React, { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import { register as apiRegister } from '../../slices/userSlice';
-import { HiEye, HiEyeOff } from 'react-icons/hi';
-import {
-  Box,
-  Button,
-  FormControl,
-  FormLabel,
-  FormErrorMessage,
-  Heading,
-  IconButton,
-  Input,
-  InputGroup,
-  InputRightElement,
-  Link,
-  Stack,
-  Text,
-  useToast,
-  Divider,
-  Flex,
-} from '@chakra-ui/react';
 import { Helmet } from 'react-helmet-async';
 import { Link as ReactLink, useHistory } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import LoginWithGoogle from '../../components/LoginWithGoogle';
-
-const validateEmail = value => {
-  if (!value) return 'Enter your email';
-  const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  return re.test(value) ? true : 'Enter a valid email address';
-};
-
-const validatePassword = value => {
-  if (value) {
-    if (value.length < 8) {
-      return 'Password must be at least 8 characters';
-    }
-    return true;
-  }
-  return 'Enter your password';
-};
 
 function Register() {
-  const [showPassword, setShowPassword] = useState(false);
-  const handleShowPassword = () => setShowPassword(!showPassword);
-
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const handleShowConfirmPW = () =>
-    setShowConfirmPassword(!showConfirmPassword);
-
-  const [passwordValue, setPasswordValue] = useState('');
+  const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const history = useHistory();
-
-  const validateConfirmPassword = value => {
-    if (!value) {
-      return 'Confirm your password';
-    } else if (value !== passwordValue) {
-      return 'Passwords do not match';
-    }
-    return true;
-  };
-
-  const {
-    register,
-    formState: { isSubmitting, errors },
-    handleSubmit,
-  } = useForm();
-
   const dispatch = useDispatch();
-  const toast = useToast();
-  const onSubmit = data => {
-    const body = {
-      email: data.email,
-      password: data.password,
-      name: data.name || null,
-    };
 
-    return dispatch(apiRegister(body)).then(res => {
+  const onSubmit = (e) => {
+    e.preventDefault();
+    if (password !== confirmPassword) {
+      setError('Passwords do not match');
+      return;
+    }
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters');
+      return;
+    }
+
+    setIsSubmitting(true);
+    setError(null);
+    
+    dispatch(apiRegister({ email, password, name: name || null })).then(res => {
+      setIsSubmitting(false);
       if (res.type === 'user/register/rejected') {
-        toast({
-          title: 'Registration error',
-          description: res?.error?.message ?? 'Please try again',
-          status: 'error',
-          variant: 'subtle',
-          duration: 4000,
-        });
+        setError(res?.error?.message ?? 'Please try again');
       } else if (res.type === 'user/register/fulfilled') {
         const role = res.payload?.role || 'Learner';
         if (role === 'Admin') history.push('/admin');
@@ -96,111 +43,69 @@ function Register() {
 
   return (
     <>
-      <Helmet>
-        <title>Register - ReadEase</title>
-      </Helmet>
-      <Box maxW='md' mx='auto' py='2rem'>
-        <Heading textAlign='center' size='lg'>
-          Create your account
-        </Heading>
-        <Box py='6' px={{ base: '4', md: '10' }}>
-          <form onSubmit={handleSubmit(onSubmit)}>
-            <Stack spacing='6'>
-              <FormControl isInvalid={errors.email}>
-                <FormLabel htmlFor='email'>Email</FormLabel>
-                <Input
-                  id='email'
-                  type='email'
-                  {...register('email', { validate: validateEmail })}
-                  placeholder='Enter your email'
-                />
-                <FormErrorMessage>
-                  {errors.email && errors.email.message}
-                </FormErrorMessage>
-              </FormControl>
-              <FormControl isInvalid={errors.name}>
-                <FormLabel htmlFor='name'>Name (optional)</FormLabel>
-                <Input
-                  id='name'
-                  {...register('name')}
-                  placeholder='Enter your name'
-                />
-              </FormControl>
-              <FormControl isInvalid={errors.password}>
-                <FormLabel htmlFor='password'>Password</FormLabel>
-                <InputGroup>
-                  <Input
-                    id='password'
-                    {...register('password', { validate: validatePassword })}
-                    onChange={e => setPasswordValue(e.target.value)}
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder='Enter your password (min 8 characters)'
-                  />
-                  <InputRightElement>
-                    <IconButton
-                      onClick={handleShowPassword}
-                      variant='ghost'
-                      size='sm'
-                      icon={showPassword ? <HiEyeOff /> : <HiEye />}
-                    />
-                  </InputRightElement>
-                </InputGroup>
-                <FormErrorMessage>
-                  {errors.password && errors.password.message}
-                </FormErrorMessage>
-              </FormControl>
-              <FormControl isInvalid={errors.confirmPassword}>
-                <FormLabel htmlFor='confirmPassword'>
-                  Confirm Password
-                </FormLabel>
-                <InputGroup>
-                  <Input
-                    id='confirmPassword'
-                    {...register('confirmPassword', {
-                      validate: validateConfirmPassword,
-                    })}
-                    type={showConfirmPassword ? 'text' : 'password'}
-                    placeholder='Confirm your password'
-                  />
-                  <InputRightElement>
-                    <IconButton
-                      onClick={handleShowConfirmPW}
-                      variant='ghost'
-                      size='sm'
-                      icon={showConfirmPassword ? <HiEyeOff /> : <HiEye />}
-                    />
-                  </InputRightElement>
-                </InputGroup>
-                <FormErrorMessage>
-                  {errors.confirmPassword && errors.confirmPassword.message}
-                </FormErrorMessage>
-              </FormControl>
-              <Button
-                isLoading={isSubmitting}
-                type='submit'
-                colorScheme='twitter'
-                size='lg'
-                fontSize='md'>
-                Sign up
-              </Button>
-            </Stack>
-          </form>
-          <Text mt='3' align='center' maxW='md'>
-            <Text as='span'>Already have an account? </Text>
-            <Link color='#1DA1F1' as={ReactLink} to='/login'>
-              Log in
-            </Link>
-          </Text>
-          <Flex align='center'>
-            <Divider />
-            <Text padding='4' fontSize='xs'>
-              OR
-            </Text>
-            <Divider />
-          </Flex>
-          <LoginWithGoogle />
-        </Box>
-      </Box>
+      <Helmet><title>Register - ReadEase</title></Helmet>
+      <div className="glass-box" style={{ maxWidth: '400px', margin: '40px auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <h2 style={{ textAlign: 'center', margin: 0, color: 'var(--accent-color)' }}>Create your account</h2>
+        
+        <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '15px' }}>
+          <div>
+            <label htmlFor='email' style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Email</label>
+            <input 
+              id='email' 
+              type='email' 
+              className="input-field" 
+              placeholder='Enter your email' 
+              value={email}
+              onChange={e => setEmail(e.target.value)}
+              required 
+            />
+          </div>
+          <div>
+            <label htmlFor='name' style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Name (optional)</label>
+            <input 
+              id='name' 
+              type='text' 
+              className="input-field" 
+              placeholder='Enter your name' 
+              value={name}
+              onChange={e => setName(e.target.value)}
+            />
+          </div>
+          <div>
+            <label htmlFor='password' style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Password</label>
+            <input 
+              id='password' 
+              type='password' 
+              className="input-field" 
+              placeholder='Enter your password (min 8 char)' 
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              required 
+            />
+          </div>
+          <div>
+            <label htmlFor='confirmPassword' style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold' }}>Confirm Password</label>
+            <input 
+              id='confirmPassword' 
+              type='password' 
+              className="input-field" 
+              placeholder='Confirm your password' 
+              value={confirmPassword}
+              onChange={e => setConfirmPassword(e.target.value)}
+              required 
+            />
+          </div>
+          {error && <div style={{ color: 'red', fontSize: '0.9rem' }}>{error}</div>}
+          <button type='submit' className="btn-primary" disabled={isSubmitting}>
+            {isSubmitting ? 'Signing up...' : 'Sign up'}
+          </button>
+        </form>
+        
+        <div style={{ textAlign: 'center' }}>
+          <span>Already have an account? </span>
+          <ReactLink to='/login' style={{ color: 'var(--accent-color)', fontWeight: 'bold', textDecoration: 'none' }}>Log in</ReactLink>
+        </div>
+      </div>
     </>
   );
 }

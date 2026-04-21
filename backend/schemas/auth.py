@@ -46,6 +46,9 @@ class UserResponse(BaseModel):
     learning_capacity: Optional[Literal["beginner", "developing", "proficient", "advanced"]] = "developing"
     preferred_font: Optional[Literal["OpenDyslexic", "Arial", "Calibri", "ComicSans", "Inter"]] = "OpenDyslexic"
     preferred_simplification_level: Optional[Literal["Easy", "Medium", "Hard"]] = "Medium"
+    grade: Optional[int] = 5
+    weekly_goal_docs: Optional[int] = 3
+    weekly_goal_wpm: Optional[int] = 100
     reading_speed_wpm: Optional[int] = None  # words per minute, measured by the app
     streak_days: Optional[int] = 0
     total_documents_read: Optional[int] = 0
@@ -64,6 +67,9 @@ class UpdateProfileRequest(BaseModel):
     learning_capacity: Optional[Literal["beginner", "developing", "proficient", "advanced"]] = None
     preferred_font: Optional[Literal["OpenDyslexic", "Arial", "Calibri", "ComicSans", "Inter"]] = None
     preferred_simplification_level: Optional[Literal["Easy", "Medium", "Hard"]] = None
+    grade: Optional[int] = None
+    weekly_goal_docs: Optional[int] = None
+    weekly_goal_wpm: Optional[int] = None
     accessibility_zoom: Optional[float] = None
     dark_mode: Optional[bool] = None
     tts_voice: Optional[Literal["female", "male"]] = None

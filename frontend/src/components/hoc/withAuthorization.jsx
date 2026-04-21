@@ -1,9 +1,7 @@
 import React, { useEffect } from 'react';
 import { authenticate, setUnauthenticated } from '../../slices/userSlice';
 import { useSelector, useDispatch } from 'react-redux';
-import { Fade } from '@chakra-ui/react';
-import { LOGGED_IN_ONLY, NON_LOGGED_ONLY, REQUIRE_ADMIN, REQUIRE_EDUCATOR } from './options';
-import LoadingView from '../LoadingView';
+import { LOGGED_IN_ONLY, NON_LOGGED_ONLY, PUBLIC_PAGE, REQUIRE_ADMIN, REQUIRE_EDUCATOR } from './options';
 
 function withAuthorization(WrappedComponent, option) {
   function AuthenticationCheck(props) {
@@ -41,13 +39,13 @@ function withAuthorization(WrappedComponent, option) {
         return null;
       }
     } else {
-      return <LoadingView />;
+      return <div style={{ padding: '40px', textAlign: 'center', fontSize: '1.2rem' }}>Loading...</div>;
     }
 
     return (
-      <Fade in={loadingFinished}>
+      <div style={{ transition: 'opacity 0.3s ease-in' }}>
         <WrappedComponent {...props} user={user} />
-      </Fade>
+      </div>
     );
   }
 
