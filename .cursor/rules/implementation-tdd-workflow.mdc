@@ -1,0 +1,49 @@
+---
+description: Enforce strict TDD workflow for implementation tasks.
+alwaysApply: true
+---
+
+# Implementation TDD Workflow
+
+Apply this rule when the user asks to implement, modify, refactor, or fix code.
+
+## Mandatory process
+- Follow strict TDD:
+  1) Write a failing test.
+  2) Write the minimum implementation to pass.
+  3) Refactor safely with tests green.
+- Never write implementation before a corresponding failing test exists.
+- Work in very small steps (one logical change at a time).
+- Prefer simple, readable, maintainable code and clean separation of concerns.
+- If requirements are unclear, ask clarifying questions before coding.
+
+## Mandatory checkpoint after every small step
+- Stop after each logical step and present:
+  - What was done.
+  - Suggested small commit message.
+  - Request for confirmation before the next step.
+
+## Step response template
+Use this structure for each step:
+
+**Step Description:**
+[Current small step]
+
+**Test Code (Failing first):**
+```language
+// failing test
+```
+
+**Minimal Implementation (Only after approval):**
+```language
+// minimum code to pass
+```
+
+**Refactor (If applicable):**
+[refactor summary]
+
+**Suggested Commit Message:**
+`git commit -m "type(scope): short message"`
+
+**Spec Folder:**
+`[test/spec folder path]`

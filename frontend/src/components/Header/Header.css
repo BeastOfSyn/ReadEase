@@ -1,0 +1,99 @@
+/* Header.css */
+.readease-header {
+  margin: 20px auto;
+  max-width: 1200px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 40px; /* Increased padding for spaciousness */
+  position: sticky;
+  top: 10px;
+  z-index: 100;
+  transition: all 0.3s ease;
+}
+
+.header-logo {
+  margin: 0;
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--accent-color);
+  letter-spacing: -0.5px;
+}
+
+.header-nav {
+  display: flex;
+  gap: 35px; /* Increased gap from 20px */
+  align-items: center;
+}
+
+.header-link {
+  text-decoration: none;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.95rem;
+  position: relative;
+  transition: color 0.2s ease;
+  padding: 5px 0;
+}
+
+.header-link:hover {
+  color: var(--accent-color);
+}
+
+/* Subtle underline animation on hover */
+.header-link::after {
+  content: '';
+  position: absolute;
+  width: 0;
+  height: 2px;
+  bottom: 0;
+  left: 0;
+  background-color: var(--accent-color);
+  transition: width 0.3s ease;
+  border-radius: 2px;
+}
+
+.header-link:hover::after {
+  width: 100%;
+}
+
+.header-link.special {
+  color: #8b5cf6;
+}
+.header-link.special::after {
+  background-color: #8b5cf6;
+}
+
+.header-link.danger {
+  color: #ef4444;
+}
+.header-link.danger::after {
+  background-color: #ef4444;
+}
+
+.header-divider {
+  width: 1px;
+  height: 24px;
+  background-color: var(--glass-border);
+  margin: 0 5px;
+}
+
+.header-profile-section {
+  display: flex;
+  align-items: center;
+  gap: 15px; /* Spaced out profile items */
+}
+
+.header-profile-img {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid var(--accent-color);
+  object-fit: cover;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.header-profile-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+}

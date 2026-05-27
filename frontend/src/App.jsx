@@ -35,6 +35,18 @@ import '@fontsource/opendyslexic';
 import './fonts/Calibri.ttf';
 import './fonts/ComicSans.ttf';
 
+/* ── Extract HOC wrappers outside of the render cycle to prevent remounting bugs ── */
+const HomeAuth = withAuthorization(Home, PUBLIC_PAGE);
+const RegisterAuth = withAuthorization(Register, NON_LOGGED_ONLY);
+const LoginAuth = withAuthorization(Login, NON_LOGGED_ONLY);
+const WorkspaceAuth = withAuthorization(ReadingWorkspace, LOGGED_IN_ONLY);
+const AdminAuth = withAuthorization(AdminConsole, REQUIRE_ADMIN);
+const AnalyticsAuth = withAuthorization(AnalyticsDashboard, REQUIRE_EDUCATOR);
+const PhonicsAuth = withAuthorization(PhonicsPortal, LOGGED_IN_ONLY);
+const LearningAreaAuth = withAuthorization(LearningArea, LOGGED_IN_ONLY);
+const ProfileAuth = withAuthorization(Profile, LOGGED_IN_ONLY);
+const NotFoundAuth = withAuthorization(ErrorNotFound, PUBLIC_PAGE);
+
 function App() {
   const zoom = useSelector(state => state.ui?.fontSizeMultiplier || 1);
   const theme = useSelector(state => state.ui?.theme || 'cream');
@@ -113,17 +125,17 @@ function App() {
             </div>
           )}
           <Switch>
-            <Route path='/' exact component={withAuthorization(Home, PUBLIC_PAGE)} />
-            <Route path='/register' exact component={withAuthorization(Register, NON_LOGGED_ONLY)} />
-            <Route path='/login' exact component={withAuthorization(Login, NON_LOGGED_ONLY)} />
+            <Route path='/' exact component={HomeAuth} />
+            <Route path='/register' exact component={RegisterAuth} />
+            <Route path='/login' exact component={LoginAuth} />
             <Route path='/auth/callback' exact component={AuthCallback} />
-            <Route path='/workspace' exact component={withAuthorization(ReadingWorkspace, LOGGED_IN_ONLY)} />
-            <Route path='/admin' exact component={withAuthorization(AdminConsole, REQUIRE_ADMIN)} />
-            <Route path='/analytics' exact component={withAuthorization(AnalyticsDashboard, REQUIRE_EDUCATOR)} />
-            <Route path='/phonics' exact component={withAuthorization(PhonicsPortal, LOGGED_IN_ONLY)} />
-            <Route path='/learningarea' exact component={withAuthorization(LearningArea, LOGGED_IN_ONLY)} />
-            <Route path='/profile' exact component={withAuthorization(Profile, LOGGED_IN_ONLY)} />
-            <Route path='/' component={withAuthorization(ErrorNotFound, PUBLIC_PAGE)} />
+            <Route path='/workspace' exact component={WorkspaceAuth} />
+            <Route path='/admin' exact component={AdminAuth} />
+            <Route path='/analytics' exact component={AnalyticsAuth} />
+            <Route path='/phonics' exact component={PhonicsAuth} />
+            <Route path='/learningarea' exact component={LearningAreaAuth} />
+            <Route path='/profile' exact component={ProfileAuth} />
+            <Route path='/' component={NotFoundAuth} />
           </Switch>
         </Layout>
       </BrowserRouter>

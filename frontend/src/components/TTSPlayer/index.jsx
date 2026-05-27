@@ -10,13 +10,17 @@ function TTSPlayer({ text, onWordHighlight, disabled }) {
   const [timepoints, setTimepoints] = useState([]);
   const [currentWordIndex, setCurrentWordIndex] = useState(-1);
   const checkIntervalRef = useRef(null);
+  const currentFetchId = useRef(0);
 
   const stop = useCallback(() => {
+    currentFetchId.current += 1; // invalidate any ongoing fetch
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
+      audioRef.current = null; // clear stale audio
     }
     setPlaying(false);
+    setLoading(false); // clear loading state if interrupted
     setCurrentWordIndex(-1);
     if (onWordHighlight) onWordHighlight(null);
     if (checkIntervalRef.current) {
@@ -37,6 +41,11 @@ function TTSPlayer({ text, onWordHighlight, disabled }) {
     return () => window.removeEventListener('keydown', handleKey);
   }, [stop]);
 
+  // If the text changes, automatically stop and clear old audio
+  useEffect(() => {
+    stop();
+  }, [text, stop]);
+
   const handlePlay = async () => {
     if (!text?.trim() || disabled) return;
     if (audioRef.current && !audioRef.current.ended) {
@@ -45,9 +54,15 @@ function TTSPlayer({ text, onWordHighlight, disabled }) {
       return;
     }
     setLoading(true);
+    const fetchId = ++currentFetchId.current;
+
     try {
       // Backend generation is locked to 1.0 speaking rate. Our HTML5 Audio handles dynamic speed shifts.
       const res = await synthesize(text, { speakingRate: 1.0, voiceGender });
+      
+      // If stop() was called or another play() was initiated while fetching, ignore this result
+      if (currentFetchId.current !== fetchId) return;
+
       const { audio_base64, timepoints: tp } = res.data;
       setTimepoints(tp || []);
       const audio = new Audio(`data:audio/mpeg;base64,${audio_base64}`);
@@ -81,9 +96,13 @@ function TTSPlayer({ text, onWordHighlight, disabled }) {
       }
     } catch (err) {
       console.error(err);
-      alert('Error playing audio');
+      if (currentFetchId.current === fetchId) {
+        alert('Error playing audio');
+      }
     } finally {
-      setLoading(false);
+      if (currentFetchId.current === fetchId) {
+        setLoading(false);
+      }
     }
   };
 
